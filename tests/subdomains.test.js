@@ -37,5 +37,5 @@ test("upstream outage is distinguished from no discoveries",async()=>{
 });
 test("subdomain tool is registered and wired",()=>{
  assert.equal(TOOL_CATEGORIES.flatMap(x=>x.tools).find(t=>t.id==="subdomains").status,"available");
- assert.match(readFileSync("public/tools/subdomains.html","utf8"),/subdomains\.js\?v=1/);
+ assert.match(readFileSync("public/tools/subdomains.html","utf8"),/subdomains\.js\?v=2/);
 });
