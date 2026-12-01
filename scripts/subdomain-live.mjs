@@ -19,3 +19,15 @@ await Promise.all([
 const r=await discoverSubdomains(domain);
 console.log("Source module live",JSON.stringify({discovered:r.discovered,sources:r.sources,wildcardDns:r.wildcardDns}));
 if(!r.discovered)throw Error("No names discovered in live smoke test");
+
+for(let i=0;i<8;i++){
+ try{
+  const response=await fetch("https://cloudengine.sautilink.com/api/subdomains?domain=sautilink.com&smoke="+Date.now(),{signal:AbortSignal.timeout(25000)});
+  const body=await response.json();
+  const data=body.data;
+  console.log("Production verification",JSON.stringify({revision:data?.revision,count:data?.discovered,sources:data?.sources}));
+  if(data?.revision==="subdomain-runtime-v4"&&data.discovered>0){console.log("Production lookup verified");process.exit(0);}
+ }catch(e){console.log("Production verification attempt",e.name);}
+ if(i<7)await new Promise(resolve=>setTimeout(resolve,7000));
+}
+throw Error("Production fix not verified");

@@ -72,3 +72,27 @@ test("wildcard DNS does not create fictitious candidate hosts",async()=>{
  const r=await discoverSubdomains("example.com",fetcher);
  assert.equal(r.discovered,0);assert.equal(r.wildcardDns,true);assert.equal(r.incomplete,true);
 });
+
+test("legacy Cloudflare runtime accepts manual redirects and bound global fetch",async()=>{
+ const original=globalThis.fetch;
+ globalThis.fetch=async function(url,init){
+  assert.equal(this,globalThis);
+  assert.equal(init.redirect,"manual");
+  return mock(url);
+ };
+ try{
+  const r=await discoverSubdomains("example.com");
+  assert.equal(r.discovered,3);
+  assert.equal(r.revision,"subdomain-runtime-v4");
+  const v=await verifySubdomains("example.com",["www.example.com"]);
+  assert.equal(v[0].status,"resolved");
+ }finally{globalThis.fetch=original;}
+});
+test("provider redirects are rejected without following",async()=>{
+ const r=await discoverSubdomains("example.com",async(url,init)=>{
+  assert.equal(init.redirect,"manual");
+  return new Response(null,{status:302,headers:{location:"https://other.example/"}});
+ });
+ assert.equal(r.discovered,0);
+ assert.ok(r.sources.some(s=>s.note?.includes("HTTP 302")));
+});

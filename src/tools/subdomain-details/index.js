@@ -5,12 +5,12 @@ import {assertPublicDns,checkHostnameBlocked} from "../http-status/ssrf.js";
 import {parseIPv4,parseIPv6} from "../../utils/ip.js";
 const fail=(code,message,httpStatus=400)=>{throw {code,message,httpStatus};};
 const safeText=(v)=>typeof v==="string"?v.slice(0,500):null;
-async function getJson(url,fetcher=fetch,headers={}){
+async function getJson(url,fetcher=(url,init)=>globalThis.fetch(url,init),headers={}){
  const c=new AbortController(),t=setTimeout(()=>c.abort(),9000);
  try{
-  const r=await fetcher(url.toString(),{signal:c.signal,redirect:"error",headers:{Accept:"application/rdap+json, application/json",...headers}});
-  if(r.status===404)return null;
-  if(!r.ok)throw Error("Provider unavailable");
+  const r=await fetcher(url.toString(),{signal:c.signal,redirect:"manual",headers:{Accept:"application/rdap+json, application/json",...headers}});
+  if(r.status===404){await r.body?.cancel().catch(()=>{});return null;}
+  if(!r.ok){await r.body?.cancel().catch(()=>{});throw Error("Provider unavailable");}
   if(!r.body)throw Error("Empty response");
   const reader=r.body.getReader(),dec=new TextDecoder();let size=0,out="";
   try{while(true){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>2*1024*1024)throw Error("Response too large");out+=dec.decode(value,{stream:true});}return JSON.parse(out+dec.decode());}
@@ -44,7 +44,7 @@ export function summarizeRdap(data,source){
  const registrarName=registrar?.vcardArray?.[1]?.find(x=>x[0]==="fn")?.[3];
  return {source,handle:safeText(data.handle),name:safeText(data.ldhName||data.name),type:safeText(data.type),country:safeText(data.country),startAddress:safeText(data.startAddress),endAddress:safeText(data.endAddress),registrar:safeText(registrarName)||safeText(registrar?.handle),registrationStatuses:(data.status||[]).filter(x=>typeof x==="string").slice(0,20),events:(data.events||[]).slice(0,20).map(e=>({action:safeText(e.eventAction),date:safeText(e.eventDate)})),nameservers:(data.nameservers||[]).slice(0,20).map(n=>safeText(n.ldhName)).filter(Boolean),dnssec:typeof data.secureDNS?.delegationSigned==="boolean"?data.secureDNS.delegationSigned:null};
 }
-export async function registrationLookup(target,kind,fetcher=fetch){
+export async function registrationLookup(target,kind,fetcher=(url,init)=>globalThis.fetch(url,init)){
  let version=0,query;
  if(kind==="ip"){const ip=preparePublicIp(target);if(ip.error)fail(ip.error.code,ip.error.message);query=ip.ip;version=ip.version;}
  else query=domainInput(target);
@@ -63,7 +63,7 @@ export async function checkSubdomain(domainInputValue,raw,options={}){
  const block=checkHostnameBlocked(name);if(block.blocked)fail(block.code,block.message,403);
  const dns=await (options.resolve||assertPublicDns)(name);
  if(!dns.ok||!dns.addresses?.length||dns.addresses.some(ip=>preparePublicIp(ip).error))fail("DNS_NOT_PUBLIC","The hostname has no verified public DNS address.",403);
- const fetcher=options.fetcher||fetch;
+ const fetcher=options.fetcher||((url,init)=>globalThis.fetch(url,init));
  async function once(scheme){
   const url=scheme+"://"+name+"/",c=new AbortController(),timer=setTimeout(()=>c.abort(),8000);const start=performance.now();
   try{
@@ -78,7 +78,7 @@ export async function checkSubdomain(domainInputValue,raw,options={}){
 }
 export async function ipDetails(raw,env={},deps={}){
  const ip=preparePublicIp(raw);if(ip.error)fail(ip.error.code,ip.error.message);
- const fetcher=deps.fetcher||fetch;
+ const fetcher=deps.fetcher||((url,init)=>globalThis.fetch(url,init));
  const geo=async()=>{
   if(!env.IPINFO_TOKEN)return {status:"not-configured"};
   const data=await getJson("https://api.ipinfo.io/lite/"+encodeURIComponent(ip.ip),fetcher,{Authorization:"Bearer "+env.IPINFO_TOKEN});

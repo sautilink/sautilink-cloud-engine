@@ -24,3 +24,12 @@ test("IP details retain partial results and distinguish unavailable geolocation"
  const r=await ipDetails("8.8.8.8",{}, {network:async()=>({networks:[{asn:"AS15169"}]}),reverse:async()=>({hostnames:["dns.google"]}),fetcher:async()=>{throw Error("offline");}});
  assert.equal(r.networks[0].asn,"AS15169");assert.equal(r.location.status,"not-configured");assert.equal(r.registration,null);
 });
+
+test("RDAP uses legacy-runtime-compatible manual redirect rejection",async()=>{
+ const fetcher=async(url,init)=>{
+  assert.equal(init.redirect,"manual");
+  if(url.includes("data.iana.org"))return Response.json({services:[[["com"],["https://registry.example/"]]]});
+  return new Response(null,{status:302,headers:{location:"https://other.example/"}});
+ };
+ await assert.rejects(()=>registrationLookup("example.com","domain",fetcher));
+});

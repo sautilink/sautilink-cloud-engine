@@ -41,8 +41,8 @@ export function collectCt(rows,domain,source="Certificate Transparency"){
 async function jsonLimited(url,fetcher,limit,ms){
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),ms);
  try{
-  const res=await fetcher(url.toString(),{headers:{Accept:url.hostname==="cloudflare-dns.com"?"application/dns-json":"application/json"},signal:controller.signal,redirect:"error"});
-  if(!res.ok)throw Error("upstream "+res.status);
+  const res=await fetcher(url.toString(),{headers:{Accept:url.hostname==="cloudflare-dns.com"?"application/dns-json":"application/json"},signal:controller.signal,redirect:"manual"});
+  if(!res.ok){await res.body?.cancel().catch(()=>{});throw Error("upstream HTTP "+res.status);}
   if(Number(res.headers.get("content-length"))>limit)throw Error("response limit");
   if(!res.body)throw Error("empty response");
   const reader=res.body.getReader(),decoder=new TextDecoder();let text="",bytes=0;
@@ -51,18 +51,20 @@ async function jsonLimited(url,fetcher,limit,ms){
   return JSON.parse(text);
  }finally{clearTimeout(timer);}
 }
+const providerIssue=e=>e?.name==="AbortError"?"Request timed out":/^upstream HTTP \d{3}$/.test(e?.message||"")?e.message:e?.message==="response limit"?"Response size limit":e instanceof SyntaxError?"Invalid JSON":e instanceof TypeError?"Network or runtime request error":"Provider request failed";
 const TYPES={A:1,AAAA:28,CNAME:5,NS:2,MX:15};
 async function doh(name,type,fetcher){
+ const failures=[];
  for(const endpoint of ["https://cloudflare-dns.com/dns-query","https://dns.google/resolve"]){
   const url=new URL(endpoint);url.searchParams.set("name",name);url.searchParams.set("type",String(TYPES[type]));
   try{
    const j=await jsonLimited(url,fetcher,128*1024,4500);
-   if(![0,3].includes(j.Status))continue;
+   if(![0,3].includes(j.Status)){failures.push(url.hostname+": DNS status "+String(j.Status).slice(0,20));continue;}
    const records=(Array.isArray(j.Answer)?j.Answer:[]).filter(a=>a.type===TYPES[type]&&typeof a.data==="string").map(a=>a.data.replace(/\.$/,""));
    return {state:j.Status===3?"nxdomain":"ok",values:[...new Set(records)].slice(0,16),resolver:url.hostname};
-  }catch{}
+  }catch(e){failures.push(url.hostname+": "+providerIssue(e));}
  }
- return {state:"error",values:[]};
+ return {state:"error",values:[],failure:failures.join("; ")};
 }
 const COMMON=["www","mail","api","app","blog","shop","docs","support","status","cdn"];
 // Public SautiLink service names are candidate hints, not pre-filled results.
@@ -79,7 +81,7 @@ function merge(found,row){
  prev.sources=[...new Set([...prev.sources,...row.sources])];
  if(row.lastCertificate&&(!prev.lastCertificate||row.lastCertificate>prev.lastCertificate))prev.lastCertificate=row.lastCertificate;
 }
-export async function discoverSubdomains(input,fetcher=fetch){
+export async function discoverSubdomains(input,fetcher=(url,init)=>globalThis.fetch(url,init)){
  const domain=domainInput(input),sources=[],found=new Map(),wildcards=new Set();
  const crt=new URL("https://crt.sh/");crt.searchParams.set("q","%."+domain);crt.searchParams.set("output","json");
  const spot=new URL("https://api.certspotter.com/v1/issuances");spot.searchParams.set("domain",domain);spot.searchParams.set("include_subdomains","true");spot.searchParams.set("expand","dns_names");
@@ -96,10 +98,10 @@ export async function discoverSubdomains(input,fetcher=fetch){
    for(const row of parsed.found.values())merge(found,row);
    for(const wildcard of parsed.wildcards)wildcards.add(wildcard);
    sources.push({name,status:"ok",count:parsed.found.size,note:i===1?"First page of current certificates.":null});
-  }else sources.push({name,status:"unavailable",note:"Provider unavailable, rate-limited or response exceeded the limit."});
+  }else sources.push({name,status:"unavailable",note:r.status==="rejected"?providerIssue(r.reason):"Unexpected provider response"});
  }
  for(const r of apex){
-  sources.push({name:"Apex DNS "+r.type,status:r.state==="error"?"unavailable":"ok",note:r.resolver||null});
+  sources.push({name:"Apex DNS "+r.type,status:r.state==="error"?"unavailable":"ok",note:r.resolver||r.failure||null});
   for(const record of r.values){
    const name=scopedName(r.type==="MX"?record.split(/\s+/).at(-1):record,domain);
    if(name)merge(found,{name,sources:["Apex DNS "+r.type],lastCertificate:null});
@@ -119,12 +121,12 @@ export async function discoverSubdomains(input,fetcher=fetch){
    merge(found,{name:r.name,sources:["Public DNS candidate check"],lastCertificate:null,ipv4});added++;
   }
  }
- sources.push({name:"Public DNS candidate check",status:baseline.state==="error"||errors===checked&&checked>0?"unavailable":wildcardDns||errors?"partial":"ok",count:added,note:wildcardDns?"Wildcard DNS detected; candidate-only names suppressed.":baseline.state==="error"?"Wildcard baseline could not be verified.":checked+" candidates checked; "+errors+" resolver failures."});
+ sources.push({name:"Public DNS candidate check",status:baseline.state==="error"||errors===checked&&checked>0?"unavailable":wildcardDns||errors?"partial":"ok",count:added,note:wildcardDns?"Wildcard DNS detected; candidate-only names suppressed.":baseline.state==="error"?"Wildcard baseline could not be verified. "+(baseline.failure||""):checked+" candidates checked; "+errors+" resolver failures."});
  const ordered=[...found.values()].sort((a,b)=>a.name.localeCompare(b.name));
  const incomplete=sources.some(s=>s.status!=="ok");
- return {domain,names:ordered.slice(0,MAX_NAMES),discovered:ordered.length,truncated:ordered.length>MAX_NAMES,wildcards:[...wildcards].sort().slice(0,MAX_NAMES),sources,incomplete,wildcardDns,note:"Public records only. Certificate results can be historical and provider coverage is incomplete. Private DNS and unlogged hosts cannot be fully enumerated."};
+ return {revision:"subdomain-runtime-v4",domain,names:ordered.slice(0,MAX_NAMES),discovered:ordered.length,truncated:ordered.length>MAX_NAMES,wildcards:[...wildcards].sort().slice(0,MAX_NAMES),sources,incomplete,wildcardDns,note:"Public records only. Certificate results can be historical and provider coverage is incomplete. Private DNS and unlogged hosts cannot be fully enumerated."};
 }
-export async function verifySubdomains(input,rawNames,fetcher=fetch){
+export async function verifySubdomains(input,rawNames,fetcher=(url,init)=>globalThis.fetch(url,init)){
  const domain=domainInput(input);
  if(!Array.isArray(rawNames)||!rawNames.length||rawNames.length>BATCH_SIZE)fail("INVALID_BATCH","Provide one to six discovered names.");
  const names=[...new Set(rawNames.map(n=>scopedName(n,domain)))];
