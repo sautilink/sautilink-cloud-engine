@@ -226,5 +226,14 @@ export default {
   "help.proxy": "Browse checked Telegram proxies, status and help",
   "help.dns": "DNS record lookup",
   "help.email": "MX / SPF / DMARC / DKIM overview",
-  "help.http": "HTTP status and redirects"
+  "help.http": "HTTP status and redirects",
+  "help.subdomains": "Subdomain Finder",
+  "help.subcheck": "Subdomain HTTP / HTTPS",
+  "help.ipinfo": "Public IP details",
+  "help.whois": "Domain WHOIS / RDAP",
+  "help.asn": "ASN Lookup",
+  "help.hosting": "Hosting Provider Detector",
+  "help.cloudflare": "Cloudflare Detector",
+  "help.cdn": "CDN Detector",
+  "help.waf": "Passive WAF Detector"
 };

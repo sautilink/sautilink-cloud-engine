@@ -22,6 +22,15 @@ export const COMMANDS = [
   { name: "dns", descriptionKey: "help.dns", usage: "/dns example.com", category: "infrastructure", requiresArgument: true, argumentType: "domain", cost: "expensive" },
   { name: "email", descriptionKey: "help.email", usage: "/email example.com", category: "infrastructure", requiresArgument: true, argumentType: "domain", cost: "expensive" },
   { name: "http", descriptionKey: "help.http", usage: "/http example.com", category: "infrastructure", requiresArgument: true, argumentType: "url", cost: "expensive" },
+  { name: "subdomains", aliases: ["subdomain"], descriptionKey: "help.subdomains", usage: "/subdomains example.com", category: "infrastructure", requiresArgument: true, argumentType: "domain", cost: "expensive" },
+  { name: "subcheck", descriptionKey: "help.subcheck", usage: "/subcheck example.com www.example.com", category: "infrastructure", requiresArgument: true, argumentType: "text", cost: "expensive" },
+  { name: "ipinfo", descriptionKey: "help.ipinfo", usage: "/ipinfo 8.8.8.8", category: "infrastructure", requiresArgument: true, argumentType: "text", cost: "expensive" },
+  { name: "whois", descriptionKey: "help.whois", usage: "/whois example.com", category: "infrastructure", requiresArgument: true, argumentType: "domain", cost: "expensive" },
+  { name: "asn", descriptionKey: "help.asn", usage: "/asn AS15169", category: "infrastructure", requiresArgument: true, argumentType: "text", cost: "expensive" },
+  { name: "hosting", descriptionKey: "help.hosting", usage: "/hosting example.com", category: "infrastructure", requiresArgument: true, argumentType: "text", cost: "expensive" },
+  { name: "cloudflare", descriptionKey: "help.cloudflare", usage: "/cloudflare example.com", category: "infrastructure", requiresArgument: true, argumentType: "url", cost: "expensive" },
+  { name: "cdn", descriptionKey: "help.cdn", usage: "/cdn example.com", category: "infrastructure", requiresArgument: true, argumentType: "url", cost: "expensive" },
+  { name: "waf", descriptionKey: "help.waf", usage: "/waf example.com", category: "infrastructure", requiresArgument: true, argumentType: "url", cost: "expensive" },
 ];
 
 const byName = new Map();

@@ -11,6 +11,7 @@ const MAX_ENTRIES = 300;
 const COOLDOWN_MS = 4_000;
 
 const EXPENSIVE = new Set([
+  "subdomains", "subcheck", "ipinfo", "whois", "asn", "hosting", "cloudflare", "cdn", "waf",
   "audit",
   "website",
   "mobile",

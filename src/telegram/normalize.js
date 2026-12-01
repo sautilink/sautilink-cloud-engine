@@ -59,6 +59,7 @@ export const ALLOWED_CALLBACKS = new Set([
   "pref:detail:compact", "pref:detail:detailed", "pref:dev:off", "pref:dev:on",
   "pref:view:main", "pref:view:quick", "pref:view:tools",
   "tool:audit", "tool:website", "tool:mobile", "tool:headers", "tool:ssl", "tool:robots", "tool:sitemap", "tool:dns", "tool:email", "tool:http",
+  "tool:subdomains", "tool:subcheck", "tool:ipinfo", "tool:whois", "tool:asn", "tool:hosting", "tool:cloudflare", "tool:cdn", "tool:waf",
   "audit:rerun", "audit:security", "audit:seo", "audit:mobile", "audit:email", "audit:https", "audit:summary", "audit:priorities", "audit:back",
   "diag:security", "diag:seo", "diag:mobile", "diag:email", "diag:https", "diag:dns", "diag:robots", "diag:sitemap", "diag:audit", "diag:back", "diag:menu",
   "result:rerun", "result:fullaudit", "result:another", "result:back",

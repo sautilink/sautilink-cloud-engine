@@ -1,3 +1,4 @@
+import { getCommandMeta } from "./registry.js";
 import { t } from "./i18n/index.js";
 
 export function mainMenuKeyboard(locale = "en") {
@@ -178,6 +179,11 @@ export function infrastructureMenuKeyboard(locale = "en") {
         { text: t(locale, "menu.email"), callback_data: "tool:email" },
       ],
       [{ text: "📡 HTTP Status", callback_data: "tool:http" }],
+      [{ text: t(locale, "help.subdomains"), callback_data: "tool:subdomains" }, { text: t(locale, "help.subcheck"), callback_data: "tool:subcheck" }],
+      [{ text: t(locale, "help.ipinfo"), callback_data: "tool:ipinfo" }, { text: t(locale, "help.whois"), callback_data: "tool:whois" }],
+      [{ text: t(locale, "help.asn"), callback_data: "tool:asn" }, { text: t(locale, "help.hosting"), callback_data: "tool:hosting" }],
+      [{ text: t(locale, "help.cloudflare"), callback_data: "tool:cloudflare" }, { text: t(locale, "help.cdn"), callback_data: "tool:cdn" }],
+      [{ text: t(locale, "help.waf"), callback_data: "tool:waf" }],
       [{ text: t(locale, "menu.proxy"), callback_data: "proxy:list:1" }],
       [{ text: t(locale, "menu.back"), callback_data: "menu:main" }],
     ],
@@ -255,5 +261,7 @@ export function toolPrompt(tool, locale = "en") {
     email: { parent: "infrastructure", text: `${t(locale, "menu.email")}\n\n/email example.com` },
     http: { parent: "infrastructure", text: `${t(locale, "report.http_status")}\n\n/http example.com` },
   };
-  return map[tool] || null;
+  if (map[tool]) return map[tool];
+  const meta = getCommandMeta(tool);
+  return meta?.descriptionKey && meta.category==="infrastructure" ? {parent:"infrastructure",text:t(locale,meta.descriptionKey)+"\n\n"+meta.usage} : null;
 }

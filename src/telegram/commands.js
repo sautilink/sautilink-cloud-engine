@@ -1,5 +1,6 @@
 /** Command handlers — thin wrappers over Cloud Engine APIs. */
 
+import { NETWORK_COMMANDS, handleNetworkCommand } from "./network_commands.js";
 import { callCloudEngine } from "./engine.js";
 import { normalizeUrlArg, normalizeDomainArg } from "./normalize.js";
 import { parseLocaleChoice, setLocaleOverride, t } from "./i18n/index.js";
@@ -44,6 +45,8 @@ export async function handleCommand(ctx, config) {
   const base = config.cloudEngineBaseUrl;
   const env = config.env || {};
   const presentation = getPresentationPreferences(from && from.id);
+
+  if (NETWORK_COMMANDS.has(command)) return handleNetworkCommand(command,arg,base,locale,presentation);
 
   switch (command) {
     case "start": {

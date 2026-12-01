@@ -226,5 +226,14 @@ export default {
   "help.proxy": "Angalia proxies za Telegram zilizokaguliwa, hali na msaada",
   "help.dns": "Ukaguzi wa DNS records",
   "help.email": "Muhtasari wa MX / SPF / DMARC / DKIM",
-  "help.http": "Hali ya HTTP na redirects"
+  "help.http": "Hali ya HTTP na redirects",
+  "help.subdomains": "Tafuta subdomains",
+  "help.subcheck": "Hali ya HTTP / HTTPS ya subdomain",
+  "help.ipinfo": "Taarifa za IP ya umma",
+  "help.whois": "Usajili wa domain WHOIS / RDAP",
+  "help.asn": "Ukaguzi wa ASN",
+  "help.hosting": "Ukaguzi wa hosting network",
+  "help.cloudflare": "Utambuzi wa Cloudflare",
+  "help.cdn": "Utambuzi wa CDN",
+  "help.waf": "Utambuzi wa WAF kupitia taarifa za umma"
 };

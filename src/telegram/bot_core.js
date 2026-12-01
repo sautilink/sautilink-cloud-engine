@@ -138,7 +138,7 @@ async function runCommandPath({ parsed, chat, from, config, env, adminUser, loca
     await sendMessage(config.token, chat.id, t(locale, "error.rate"));
     return { handled: true, command: parsed.command, reason: "cooldown" };
   }
-  const slow = new Set(["audit", "email", "website", "mobile", "ssl", "headers", "sitemap", "robots", "http", "dns"]);
+  const slow = new Set(["subdomains", "subcheck", "ipinfo", "whois", "asn", "hosting", "cloudflare", "cdn", "waf", "audit", "email", "website", "mobile", "ssl", "headers", "sitemap", "robots", "http", "dns"]);
   let pendingId = null;
   if (slow.has(parsed.command) && parsed.arg) {
     if (parsed.command === "audit" && !tryBeginAudit(chat.id)) {
