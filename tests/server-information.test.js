@@ -12,7 +12,7 @@ const serverRegistry = read("src/config/tools.js");
 
 test("Server Information is a first-class responsive Inter web tool", () => {
   assert.match(html, /<h1>Server Information<\/h1>/);
-  assert.match(html, /typography-manrope\.css\?v=1/);
+  assert.match(html, /typography\.css\?v=2/);
   assert.match(html, /server\.css/);
   assert.match(html, /server\.js/);
   assert.match(css, /@media\(max-width:720px\)/);

@@ -130,8 +130,8 @@ test("account dashboard blue badge means Email verified, not public notability",
 
 test("account pages preserve the self-hosted Inter product contract", () => {
   for (const html of accountPages) {
-    assert.match(html, /InterVariable\.woff2\?v=1/);
-    assert.match(html, /typography-manrope\.css\?v=1/);
+    assert.match(html, /InterVariable\.woff2\?v=2/);
+    assert.match(html, /typography\.css\?v=2/);
     assert.doesNotMatch(html, /fonts\.googleapis|fonts\.gstatic/i);
   }
 });

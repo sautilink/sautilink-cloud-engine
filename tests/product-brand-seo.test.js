@@ -40,7 +40,7 @@ test("every Cloud Engine page uses the verified self-hosted SautiLink logo in it
   for (const { path, html } of pages) {
     assert.match(html, /<header class="site-header[^>]*>[\s\S]*?<img class="brand-mark" src="\/assets\/brand\/sautilink-logo\.png"/, path);
     assert.match(html, /<footer class="site-footer[^>]*>[\s\S]*?<img class="product-footer-logo" src="\/assets\/brand\/sautilink-logo\.png"/, path);
-    assert.match(html, /ios-ui\.css\?v=20261017-2/, path);
+    assert.match(html, /ios-ui\.css\?v=20261201-1/, path);
     assert.doesNotMatch(html, /https:\/\/sautilink\.com\/logo\.png/i, path);
   }
   assert.doesNotMatch(shell, /https:\/\/sautilink\.com\/logo\.png/i);

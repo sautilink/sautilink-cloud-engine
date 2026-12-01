@@ -11,7 +11,7 @@ const serverRegistry = read("src/config/tools.js");
 
 test("CORS and Cookie Inspector is a responsive Inter web tool", () => {
   assert.match(html, /<h1>CORS &amp; Cookie Inspector<\/h1>/);
-  assert.match(html, /typography-manrope\.css\?v=1/);
+  assert.match(html, /typography\.css\?v=2/);
   assert.match(html, /Passive observation/);
   assert.match(css, /@media\(max-width:720px\)/);
 });
