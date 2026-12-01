@@ -1,0 +1,23 @@
+name: Subdomain live diagnostics
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'src/tools/subdomains/**'
+      - 'functions/api/subdomains.js'
+      - '.github/workflows/subdomain-live.yml'
+      - 'scripts/subdomain-live.mjs'
+permissions:
+  contents: read
+jobs:
+  public-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Check real DNS and CT providers and deployed API
+        run: node scripts/subdomain-live.mjs
