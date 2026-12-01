@@ -28,6 +28,7 @@ const TOOL_CATEGORIES = [
     description: "Inspect DNS records and email authentication setup.",
     tools: [
       { id: "dns-lookup", name: "DNS Lookup", description: "Query common DNS record types for a domain.", route: "/tools/dns", status: "available" },
+      { id: "subdomains", name: "Subdomain Finder", description: "Discover public subdomains from certificate transparency and DNS records, then verify A, AAAA and CNAME.", route: "/tools/subdomains", status: "available" },
       { id: "email-infra", name: "Email Infrastructure Checker", description: "Check MX, SPF, DMARC, DKIM and email security score.", route: "/tools/email", status: "available" },
       { id: "mx", name: "MX Record Checker", description: "Check the mail exchange records configured for a domain.", route: "/tools/mx", status: "available" },
       { id: "spf", name: "SPF Checker", description: "Validate SPF records and policy.", route: "/tools/spf", status: "available" },
@@ -67,7 +68,7 @@ const TOOL_CATEGORIES = [
   },
 ];
 
-const QUICK_TOOL_IDS = ["audit", "website", "dns-lookup", "email-infra", "ssl", "security-headers", "http-status", "mobile-friendly"];
+const QUICK_TOOL_IDS = ["audit", "website", "dns-lookup", "subdomains", "email-infra", "ssl", "security-headers", "http-status", "mobile-friendly"];
 
 function escapeHtml(value) {
   return String(value)

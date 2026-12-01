@@ -21,6 +21,7 @@ export const TOOL_CATEGORIES = [
     description: "Inspect DNS records and email authentication setup.",
     tools: [
       { id: "dns-lookup", name: "DNS Lookup", description: "Query common DNS record types for a domain.", route: "/tools/dns", status: "available" },
+      { id: "subdomains", name: "Subdomain Finder", description: "Discover public subdomains from certificate transparency and DNS records, then verify A, AAAA and CNAME.", route: "/tools/subdomains", status: "available" },
       { id: "email-infra", name: "Email Infrastructure Checker", description: "Check MX, SPF, DMARC, DKIM and email security score.", route: "/tools/email", status: "available" },
       { id: "mx", name: "MX Record Checker", description: "Check MX records.", route: "/tools/mx", status: "available" },
       { id: "spf", name: "SPF Checker", description: "Validate SPF records.", route: "/tools/spf", status: "available" },
