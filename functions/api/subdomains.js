@@ -10,6 +10,6 @@ export async function onRequest({request}){
  try{
   if(!["discover","verify"].includes(mode))return error("INVALID_MODE","Unknown lookup mode.",400,options);
   const data=mode==="verify"?{records:await verifySubdomains(domain,u.searchParams.getAll("name"))}:await discoverSubdomains(domain);
-  return success(data,200,{...options,cacheControl:mode==="discover"?"public, max-age=300":"no-store"});
+  return success(data,200,{...options,cacheControl:mode==="discover"&&!data.incomplete&&data.discovered>0?"public, max-age=120":"no-store"});
  }catch(e){return error(e.code||"INTERNAL_ERROR",e.code?e.message:"Unable to complete the lookup.",e.httpStatus||500,options);}
 }

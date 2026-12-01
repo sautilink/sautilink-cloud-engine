@@ -31,11 +31,44 @@ test("discovery merges CT and scoped apex DNS, verifies public DNS separately",a
 test("upstream outage is distinguished from no discoveries",async()=>{
  const r=await discoverSubdomains("example.com",async()=>{throw Error("offline");});
  assert.equal(r.names.length,0);
- assert.ok(r.sources.every(s=>s.status==="unavailable"));
+ assert.ok(r.sources.every(s=>s.status==="unavailable"));assert.equal(r.incomplete,true);
  const v=await verifySubdomains("example.com",["www.example.com"],async()=>{throw Error("offline");});
  assert.equal(v[0].status,"inconclusive");
 });
 test("subdomain tool is registered and wired",()=>{
  assert.equal(TOOL_CATEGORIES.flatMap(x=>x.tools).find(t=>t.id==="subdomains").status,"available");
- assert.match(readFileSync("public/tools/subdomains.html","utf8"),/subdomains\.js\?v=2/);
+ assert.match(readFileSync("public/tools/subdomains.html","utf8"),/subdomains\.js\?v=3/);
+});
+
+test("Cert Spotter fallback recovers when crt.sh is down",async()=>{
+ const fetcher=async url=>{
+  const u=new URL(url);
+  if(u.hostname==="crt.sh")throw Error("offline");
+  if(u.hostname==="api.certspotter.com")return Response.json([{dns_names:["app.example.com","*.example.com","elsewhere.net"],not_before:"2026-01-01"}]);
+  return Response.json({Status:0});
+ };
+ const r=await discoverSubdomains("example.com",fetcher);
+ assert.equal(r.names[0].name,"app.example.com");
+ assert.deepEqual(r.names[0].sources,["Cert Spotter"]);
+ assert.equal(r.incomplete,true);
+});
+test("DNS fallback returns independently resolved names when both CT providers fail",async()=>{
+ const fetcher=async url=>{
+  const u=new URL(url);
+  if(u.hostname!=="dns.google")throw Error("offline");
+  if(u.searchParams.get("name")==="www.example.com"&&u.searchParams.get("type")==="1")return Response.json({Status:0,Answer:[{type:1,data:"8.8.8.8"}]});
+  return Response.json({Status:0});
+ };
+ const r=await discoverSubdomains("example.com",fetcher);
+ assert.equal(r.names.length,1);assert.equal(r.names[0].name,"www.example.com");
+ assert.deepEqual(r.names[0].ipv4,["8.8.8.8"]);assert.equal(r.incomplete,true);
+});
+test("wildcard DNS does not create fictitious candidate hosts",async()=>{
+ const fetcher=async url=>{
+  const u=new URL(url);
+  if(u.hostname==="crt.sh"||u.hostname==="api.certspotter.com")return Response.json([]);
+  return Response.json({Status:0,Answer:u.searchParams.get("type")==="1"?[{type:1,data:"8.8.8.8"}]:[]});
+ };
+ const r=await discoverSubdomains("example.com",fetcher);
+ assert.equal(r.discovered,0);assert.equal(r.wildcardDns,true);assert.equal(r.incomplete,true);
 });

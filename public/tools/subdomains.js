@@ -6,7 +6,7 @@ function message(e){error.textContent=e;error.hidden=!e;}
 function busy(value){running=value;submit.disabled=value;cancel.hidden=!value;more.disabled=value;}
 function progress(text){status.textContent=text;status.hidden=false;}
 async function request(params,signal){
- const response=await fetch("/api/subdomains?"+params,{signal});
+ const response=await fetch("/api/subdomains?"+params,{signal,cache:"no-store"});
  const body=await response.json();
  if(!response.ok||!body.success)throw Error(body.error?.message||"Lookup failed.");
  return body.data;
@@ -18,8 +18,8 @@ function render(){
  $("subdomain-verified").textContent=verified+" / "+rows.length;
  $("subdomain-resolved").textContent=rows.filter(r=>r.status==="resolved").length;
  $("subdomain-wildcards-count").textContent=report.wildcards.length;
- $("subdomain-note").textContent=report.note+(report.truncated?" Showing the first "+rows.length+" of "+report.discovered+" discovered names.":"");
- const sourceList=$("subdomain-sources");sourceList.replaceChildren(...report.sources.map(s=>el("li",s.name+" — "+(s.status==="ok"?"Queried":"Unavailable")+(s.note?" · "+s.note:""))));
+ $("subdomain-note").textContent=report.note+(report.incomplete?" Some discovery sources were unavailable or incomplete.":"")+(report.wildcardDns?" Wildcard DNS was observed.":"")+(report.truncated?" Showing the first "+rows.length+" of "+report.discovered+" discovered names.":"");
+ const sourceList=$("subdomain-sources");sourceList.replaceChildren(...report.sources.map(s=>el("li",s.name+" — "+(s.status==="ok"?"Queried":s.status==="partial"?"Partial":"Unavailable")+(typeof s.count==="number"?" · "+s.count+" names":"")+(s.note?" · "+s.note:""))));
  const wild=$("subdomain-wildcards");wild.replaceChildren(...report.wildcards.map(n=>el("li",n)));$("subdomain-wildcard-section").hidden=!report.wildcards.length;
  const q=filter.value.toLowerCase().trim(),state=kind.value;
  const selected=rows.filter(r=>r.name.includes(q)&&(state==="all"||r.status===state));
@@ -65,7 +65,7 @@ form.addEventListener("submit",async e=>{
   progress("Searching public certificate and DNS records…");
   report=await request(new URLSearchParams({domain}),controller.signal);
   rows=report.names.map(r=>({...r,status:"pending"}));filter.value="";kind.value="all";results.hidden=false;render();
-  progress("Discovery complete. "+report.discovered+" distinct names found.");
+  progress((report.incomplete?"Partial discovery. ":"Discovery finished. ")+report.discovered+" distinct names found."+(report.incomplete?" Some sources could not complete.":""));if(report.discovered===0&&report.incomplete)message("Discovery incomplete. Sources failed or returned insufficient evidence. Retry later; zero results does not establish that this domain has no subdomains.");
   loaded=true;
  }catch(e){progress(e.name==="AbortError"?"Lookup stopped.":"Lookup incomplete.");if(e.name!=="AbortError")message(e.message);}
  finally{busy(false);}

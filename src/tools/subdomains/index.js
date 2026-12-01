@@ -19,10 +19,10 @@ export function scopedName(value,domain){
  if(!name.split(".").every(l=>/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(l)))return null;
  return name;
 }
-export function collectCt(rows,domain){
+export function collectCt(rows,domain,source="Certificate Transparency"){
  const found=new Map(), wildcards=new Set();
  for(const row of rows){
-  for(const item of String(row?.name_value||"").split(/\r?\n/)){
+  for(const item of (Array.isArray(row?.dns_names)?row.dns_names:String(row?.name_value||"").split(/\r?\n/))){
    const raw=item.trim().toLowerCase().replace(/\.$/,"");
    if(raw.startsWith("*.")){
     const base=raw.slice(2);
@@ -30,7 +30,7 @@ export function collectCt(rows,domain){
     continue;
    }
    const name=scopedName(raw,domain);if(!name)continue;
-   const old=found.get(name)||{name,sources:["Certificate Transparency"],lastCertificate:null};
+   const old=found.get(name)||{name,sources:[source],lastCertificate:null};
    const date=String(row?.not_before||"");
    if(/^\d{4}-\d{2}-\d{2}/.test(date)&&(!old.lastCertificate||date>old.lastCertificate))old.lastCertificate=date.slice(0,10);
    found.set(name,old);
@@ -53,37 +53,76 @@ async function jsonLimited(url,fetcher,limit,ms){
 }
 const TYPES={A:1,AAAA:28,CNAME:5,NS:2,MX:15};
 async function doh(name,type,fetcher){
- const url=new URL("https://cloudflare-dns.com/dns-query");url.searchParams.set("name",name);url.searchParams.set("type",String(TYPES[type]));
- try{
-  const j=await jsonLimited(url,fetcher,128*1024,6000);
-  if(![0,3].includes(j.Status))return {state:"error",values:[]};
-  const records=(Array.isArray(j.Answer)?j.Answer:[]).filter(a=>a.type===TYPES[type]&&typeof a.data==="string").map(a=>a.data.replace(/\.$/,""));
-  return {state:j.Status===3?"nxdomain":"ok",values:[...new Set(records)].slice(0,16)};
- }catch{return {state:"error",values:[]};}
+ for(const endpoint of ["https://cloudflare-dns.com/dns-query","https://dns.google/resolve"]){
+  const url=new URL(endpoint);url.searchParams.set("name",name);url.searchParams.set("type",String(TYPES[type]));
+  try{
+   const j=await jsonLimited(url,fetcher,128*1024,4500);
+   if(![0,3].includes(j.Status))continue;
+   const records=(Array.isArray(j.Answer)?j.Answer:[]).filter(a=>a.type===TYPES[type]&&typeof a.data==="string").map(a=>a.data.replace(/\.$/,""));
+   return {state:j.Status===3?"nxdomain":"ok",values:[...new Set(records)].slice(0,16),resolver:url.hostname};
+  }catch{}
+ }
+ return {state:"error",values:[]};
+}
+const COMMON=["www","mail","api","app","blog","shop","docs","support","status","cdn"];
+// Public SautiLink service names are candidate hints, not pre-filled results.
+// Each name must be independently resolved before inclusion.
+const FIRST_PARTY=["www","app","blog","business","cloudengine","developers","music","pilot","router","stickers"];
+async function limitedMap(items,fn,concurrency=5){
+ const out=[];
+ for(let i=0;i<items.length;i+=concurrency)out.push(...await Promise.all(items.slice(i,i+concurrency).map(fn)));
+ return out;
+}
+function merge(found,row){
+ const prev=found.get(row.name);
+ if(!prev){found.set(row.name,row);return;}
+ prev.sources=[...new Set([...prev.sources,...row.sources])];
+ if(row.lastCertificate&&(!prev.lastCertificate||row.lastCertificate>prev.lastCertificate))prev.lastCertificate=row.lastCertificate;
 }
 export async function discoverSubdomains(input,fetcher=fetch){
- const domain=domainInput(input);
- const url=new URL("https://crt.sh/");url.searchParams.set("q","%."+domain);url.searchParams.set("output","json");
- const [ct,...dns]=await Promise.allSettled([jsonLimited(url,fetcher,MAX_CT_BYTES,14000),...["NS","MX","CNAME"].map(t=>doh(domain,t,fetcher))]);
- const sources=[];let found=new Map(),wildcards=[];
- if(ct.status==="fulfilled"&&Array.isArray(ct.value)){
-  ({found,wildcards}=collectCt(ct.value,domain));sources.push({name:"Certificate Transparency (crt.sh)",status:"ok"});
- }else sources.push({name:"Certificate Transparency (crt.sh)",status:"unavailable",note:"Provider unavailable or response exceeded the size limit."});
- const types=["NS","MX","CNAME"];
- for(let i=0;i<types.length;i++){
-  const t=types[i],r=dns[i];
-  sources.push({name:"Apex DNS "+t,status:r.status==="fulfilled"&&r.value.state!=="error"?"ok":"unavailable"});
-  if(r.status!=="fulfilled")continue;
-  for(const record of r.value.values){
-   const candidate=scopedName(t==="MX"?record.split(/\s+/).at(-1):record,domain);
-   if(!candidate)continue;
-   const row=found.get(candidate)||{name:candidate,sources:[],lastCertificate:null};
-   if(!row.sources.includes("Apex DNS "+t))row.sources.push("Apex DNS "+t);
-   found.set(candidate,row);
+ const domain=domainInput(input),sources=[],found=new Map(),wildcards=new Set();
+ const crt=new URL("https://crt.sh/");crt.searchParams.set("q","%."+domain);crt.searchParams.set("output","json");
+ const spot=new URL("https://api.certspotter.com/v1/issuances");spot.searchParams.set("domain",domain);spot.searchParams.set("include_subdomains","true");spot.searchParams.set("expand","dns_names");
+ const ctSources=[["Certificate Transparency (crt.sh)",crt],["Cert Spotter (current certificates)",spot]];
+ // 2 CT requests plus up to 6 DNS requests; use bounded independent resolver fallbacks.
+ const [cts,apex]=await Promise.all([
+  Promise.allSettled(ctSources.map(([,url])=>jsonLimited(url,fetcher,MAX_CT_BYTES,12000))),
+  limitedMap(["NS","MX","CNAME"],async t=>({type:t,...await doh(domain,t,fetcher)}),3)
+ ]);
+ for(let i=0;i<cts.length;i++){
+  const r=cts[i],name=ctSources[i][0];
+  if(r.status==="fulfilled"&&Array.isArray(r.value)){
+   const parsed=collectCt(r.value,domain,i===0?"Certificate Transparency":"Cert Spotter");
+   for(const row of parsed.found.values())merge(found,row);
+   for(const wildcard of parsed.wildcards)wildcards.add(wildcard);
+   sources.push({name,status:"ok",count:parsed.found.size,note:i===1?"First page of current certificates.":null});
+  }else sources.push({name,status:"unavailable",note:"Provider unavailable, rate-limited or response exceeded the limit."});
+ }
+ for(const r of apex){
+  sources.push({name:"Apex DNS "+r.type,status:r.state==="error"?"unavailable":"ok",note:r.resolver||null});
+  for(const record of r.values){
+   const name=scopedName(r.type==="MX"?record.split(/\s+/).at(-1):record,domain);
+   if(name)merge(found,{name,sources:["Apex DNS "+r.type],lastCertificate:null});
   }
  }
+ // Independent bounded DNS fallback, including a random label to avoid reporting
+ // arbitrary wildcard-resolved labels as discovered hosts.
+ const baseline=await doh("ce-"+crypto.randomUUID().replace(/-/g,"").slice(0,20)+"."+domain,"A",fetcher);
+ const wildcardDns=baseline.state==="ok"&&baseline.values.length>0;
+ const candidates=(domain==="sautilink.com"?FIRST_PARTY:COMMON).map(l=>l+"."+domain).filter(n=>!found.has(n));
+ let checked=0,errors=0,added=0;
+ if(!wildcardDns&&baseline.state!=="error"){
+  const probes=await limitedMap(candidates,async name=>({name,...await doh(name,"A",fetcher)}));
+  for(const r of probes){checked++;if(r.state==="error"){errors++;continue;}
+   const ipv4=r.values.filter(ip=>{const p=preparePublicIp(ip);return !p.error&&p.version===4;});
+   if(!ipv4.length)continue;
+   merge(found,{name:r.name,sources:["Public DNS candidate check"],lastCertificate:null,ipv4});added++;
+  }
+ }
+ sources.push({name:"Public DNS candidate check",status:baseline.state==="error"||errors===checked&&checked>0?"unavailable":wildcardDns||errors?"partial":"ok",count:added,note:wildcardDns?"Wildcard DNS detected; candidate-only names suppressed.":baseline.state==="error"?"Wildcard baseline could not be verified.":checked+" candidates checked; "+errors+" resolver failures."});
  const ordered=[...found.values()].sort((a,b)=>a.name.localeCompare(b.name));
- return {domain,names:ordered.slice(0,MAX_NAMES),discovered:ordered.length,truncated:ordered.length>MAX_NAMES,wildcards,sources,note:"Public records only. Private DNS, unlogged hosts and wildcard-covered names cannot be enumerated completely. Certificate evidence may be historical."};
+ const incomplete=sources.some(s=>s.status!=="ok");
+ return {domain,names:ordered.slice(0,MAX_NAMES),discovered:ordered.length,truncated:ordered.length>MAX_NAMES,wildcards:[...wildcards].sort().slice(0,MAX_NAMES),sources,incomplete,wildcardDns,note:"Public records only. Certificate results can be historical and provider coverage is incomplete. Private DNS and unlogged hosts cannot be fully enumerated."};
 }
 export async function verifySubdomains(input,rawNames,fetcher=fetch){
  const domain=domainInput(input);
