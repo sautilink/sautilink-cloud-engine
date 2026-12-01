@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 
-const typographyPath = "public/assets/brand/typography-manrope.css";
+const typographyPath = "public/assets/brand/typography.css";
 const interDir = "public/assets/fonts/inter";
 
 function read(path) {
@@ -53,6 +53,8 @@ test("self-hosted Inter variable WOFF2 files and OFL are present", () => {
   assert.equal(existsSync(license), true, `${license} should exist`);
   assert.match(read(license), /SIL OPEN FONT LICENSE Version 1\.1/);
 
+  assert.deepEqual(readdirSync("public/assets/fonts").sort(), ["inter"], "Inter must be the only bundled font family");
+  assert.equal(existsSync("public/assets/brand/typography-manrope.css"), false, "Legacy typography stylesheet should be removed");
   assert.equal(existsSync("public/assets/fonts/lora"), false, "Lora assets should be removed");
   assert.equal(existsSync("public/assets/fonts/zalando-sans-semiexpanded"), false, "Zalando assets should be removed");
 });
@@ -63,8 +65,8 @@ test("every static HTML page wires self-hosted Inter", () => {
   for (const path of pages) {
     const html = read(path);
     if (!html.includes('href="/styles.css"')) continue;
-    assert.match(html, /href="\/assets\/brand\/typography-manrope\.css\?v=1"/i, path);
-    assert.match(html, /href="\/assets\/fonts\/inter\/InterVariable\.woff2\?v=1"[^>]*as="font"/i, path);
+    assert.match(html, /href="\/assets\/brand\/typography\.css\?v=2"/i, path);
+    assert.match(html, /href="\/assets\/fonts\/inter\/InterVariable\.woff2\?v=2"[^>]*as="font"/i, path);
     assert.doesNotMatch(html, /fonts\.googleapis\.com|fonts\.gstatic\.com|Manrope-Variable|Lora-Variable|ZalandoSans/i, path);
   }
 });
