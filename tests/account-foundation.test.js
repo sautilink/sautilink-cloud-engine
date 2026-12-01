@@ -63,26 +63,9 @@ test("mutating account routes enforce same-origin requests", () => {
   assert.match(handler, /\["POST", "PATCH", "PUT", "DELETE"\]/);
 });
 
-test("signup verification follows the configured email OTP length and profile bootstrap follows verification", () => {
-  const service = read("src/account/service.js");
-  assert.equal(emailOtpLength({}), 8);
-  assert.equal(emailOtpLength({ SUPABASE_EMAIL_OTP_LENGTH: "6" }), 6);
-  assert.equal(emailOtpLength({ SUPABASE_EMAIL_OTP_LENGTH: "10" }), 10);
-  assert.equal(emailOtpLength({ SUPABASE_EMAIL_OTP_LENGTH: "11" }), 8);
-  assert.match(service, /emailOtpLength\(env\)/);
-  assert.match(service, /new RegExp/);
-  assert.match(service, /otpLength/);
-  assert.match(handler, /route === "verify"/);
-  assert.match(handler, /profileReady/);
-});
 
-test("verified profile completion handles a post-verification username race", () => {
-  const service = read("src/account/service.js");
-  assert.match(service, /setupVerifiedProfile/);
-  assert.match(service, /email_confirmed_at/);
-  assert.match(service, /username_taken/);
-  assert.match(handler, /route === "profile\/setup"/);
-});
+
+
 
 test("browser account code uses only same-origin account APIs and stores no auth tokens", () => {
   assert.match(browser, /fetch\(`\/api\/account\/\$\{path\}`/);
@@ -90,36 +73,14 @@ test("browser account code uses only same-origin account APIs and stores no auth
   assert.doesNotMatch(browser, /sb_publishable_/i);
   assert.doesNotMatch(browser, /access_token|refresh_token/i);
   assert.doesNotMatch(browser, /localStorage/);
-  assert.match(browser, /sessionStorage\.setItem\(PENDING_EMAIL_KEY, email\)/);
+  assert.doesNotMatch(browser, /if \(page === "signup"\) setupSignup/);
 });
 
-test("signup exposes live username availability and re-checks before submit", () => {
-  assert.match(signup, /Live availability/i);
-  assert.match(signup, /id="username-state"[^>]*aria-live="polite"/i);
-  assert.match(signup, /\/account\/username-guard\.js/);
-  assert.match(browser, /username\?username=/);
-  assert.match(browser, /is available\./);
-  assert.match(browser, /is already taken\./);
-  assert.match(usernameGuard, /api\/account\/username\?username=/);
-  assert.match(usernameGuard, /form\.requestSubmit\(\)/);
-});
 
-test("signup keeps ecosystem email updates optional and off by default", () => {
-  assert.match(signup, /id="email-updates"[^>]*type="checkbox"/i);
-  assert.doesNotMatch(signup, /id="email-updates"[^>]*checked/i);
-  assert.match(signup, /optional SautiLink(?: ecosystem)? product news/i);
-});
 
-test("verification UI renders the configured OTP length dynamically with resend", () => {
-  assert.doesNotMatch(verify, /aria-label="Digit [0-9]+"/);
-  assert.match(verify, /id="verify-code"/);
-  assert.match(browser, /renderVerificationInputs\(codeContainer, otpLength\)/);
-  assert.match(browser, /slice\(0, inputs\.length\)/);
-  assert.match(browser, /code\.length !== inputs\.length/);
-  assert.match(browser, /PENDING_OTP_LENGTH_KEY/);
-  assert.match(verify, /id="resend-code"/);
-  assert.doesNotMatch(signup, /six[- ]digit/i);
-});
+
+
+
 
 test("account dashboard blue badge means Email verified, not public notability", () => {
   assert.match(dashboard, /id="verified-badge"[^>]*title="Email verified"[^>]*aria-label="Email verified"/i);
@@ -161,4 +122,16 @@ test("homepage exposes SautiLink Account while anonymous scanning remains allowe
   const home = read("public/index.html");
   assert.match(home, /href="\/account\/login"[^>]*>Account</);
   assert.match(home, />No account required</);
+});
+
+test("Cloud Engine delegates registration and identity to the existing platform",()=>{
+ assert.match(handler,/loginPlatformAccount/);
+ assert.match(handler,/platformMember/);
+ assert.match(handler,/PLATFORM_ACCOUNT_REQUIRED/);
+ assert.doesNotMatch(handler,/await signUpAccount|await setupVerifiedProfile/);
+ assert.match(login,/Email or username/);
+ assert.doesNotMatch(signup,/<form[^>]*id="signup-form"/);
+ assert.doesNotMatch(verify,/<form[^>]*id="verify-form"/);
+ assert.match(dashboard,/id="profile-name" readonly/);
+ assert.match(dashboard,/id="profile-username" readonly/);
 });

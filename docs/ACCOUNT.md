@@ -1,27 +1,3 @@
-# SautiLink Account help
+# Cloud Engine account access
 
-Cloud Engine's public tools can be used without creating an account.
-Account options, where available, help you manage your own service preferences.
-
-## Sign up and verify
-
-Use the official account form, provide your details and follow the verification
-instructions sent to your email address. Enter the current code in the
-verification screen. Do not share sign-in codes, recovery links or passwords.
-
-An **Email verified** label confirms the email address; it is not a public
-notability or platform-verification badge.
-
-## Account access
-
-Use the official sign-in and recovery options. If a recovery or verification
-step fails, request a fresh code or link and use the latest message.
-Contact support if the problem continues.
-
-## Communication preferences
-
-Optional product updates are controlled separately from account-security
-messages. Review your preferences in the account screen. Read the
-[Privacy Policy](https://cloudengine.sautilink.com/privacy) for data information.
-
-Support: [SautiLink Contact](https://sautilink.com/contact).
+Public diagnostics remain available without signing in. Cloud Engine uses the same Supabase Auth project and subject IDs as the SautiLink platform. Sign in using the existing platform email or username and password. Account and social profile records are checked server-side on login and on authenticated requests. Registration, verification and identity changes belong on sautilink.com. Cloud Engine only updates the optional email preference. Logout revokes the current session only. Existing Cloud Engine-only accounts must complete platform onboarding; no user records are deleted or merged by email. Single-click cross-product SSO is not enabled by this change. Saved scan history remains planned, not implemented.

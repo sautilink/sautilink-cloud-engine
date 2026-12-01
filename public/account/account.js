@@ -176,15 +176,15 @@ function setupLogin() {
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
     setMessage("form-message", "");
-    const email = document.getElementById("login-email")?.value.trim().toLowerCase() || "";
+    const identifier = document.getElementById("login-email")?.value.trim() || "";
     const password = document.getElementById("login-password")?.value || "";
-    if (!email || !password) {
-      setMessage("form-message", "Enter your email and password.");
+    if (!identifier || !password) {
+      setMessage("form-message", "Enter your SautiLink email or username and password.");
       return;
     }
     setBusy(submit, true, "Signing in…", "Sign in");
     try {
-      const { response, payload } = await api("login", { method: "POST", body: { email, password } });
+      const { response, payload } = await api("login", { method: "POST", body: { identifier, password } });
       if (!response.ok || payload?.success !== true) {
         setMessage("form-message", payload?.error?.message || "Unable to sign in.");
         return;
@@ -371,11 +371,10 @@ function renderIdentity(me, profile) {
 }
 
 async function loadDashboard() {
-  const [{ response: meResponse, payload: mePayload }, { response: profileResponse, payload: profilePayload }] = await Promise.all([
-    api("me"),
-    api("profile"),
-  ]);
-  if (meResponse.status === 401 || profileResponse.status === 401) {
+  const { response: meResponse, payload: mePayload } = await api("me");
+  if (meResponse.status === 401 || meResponse.status === 403) { window.location.replace("/account/login"); return null; }
+  const { response: profileResponse, payload: profilePayload } = await api("profile");
+  if ([401,403].includes(meResponse.status) || [401,403].includes(profileResponse.status)) {
     window.location.replace("/account/login");
     return null;
   }
@@ -389,6 +388,7 @@ async function loadDashboard() {
   }
   const me = mePayload.data;
   const profile = profilePayload.data?.profile || null;
+  if (!profile) return null;
   renderIdentity(me, profile);
   return { me, profile };
 }
@@ -397,67 +397,27 @@ function setupDashboard() {
   const profileForm = document.getElementById("profile-form");
   const saveButton = document.getElementById("profile-save");
   const logout = document.getElementById("logout-button");
-  const setupPanel = document.getElementById("profile-setup-panel");
-  const setupForm = document.getElementById("profile-setup-form");
-  const setupSubmit = document.getElementById("setup-submit");
   const dashboardContent = document.getElementById("dashboard-content");
-  bindUsernameAvailability("setup-username", "setup-username-state");
-
-  loadDashboard().then((state) => {
-    if (!state) return;
-    if (!state.profile) {
-      if (setupPanel) setupPanel.hidden = false;
-      if (dashboardContent) dashboardContent.hidden = true;
-    }
-  }).catch(() => setMessage("dashboard-message", "Network error while loading your account."));
-
-  setupForm?.addEventListener("submit", async (event) => {
-    event.preventDefault();
-    const fullName = document.getElementById("setup-name")?.value.trim() || "";
-    const username = normalizeUsername(document.getElementById("setup-username")?.value);
-    if (!fullName || !usernameLooksValid(username)) {
-      setMessage("dashboard-message", "Enter a valid name and available username.");
-      return;
-    }
-    setBusy(setupSubmit, true, "Finishing setup…", "Finish account setup");
-    try {
-      const { response, payload } = await api("profile/setup", { method: "POST", body: { fullName, username } });
-      if (!response.ok || payload?.success !== true) {
-        setMessage("dashboard-message", payload?.error?.message || "Unable to finish your profile.");
-        return;
-      }
-      window.location.replace("/account/");
-    } catch {
-      setMessage("dashboard-message", "Network error. Try again.");
-    } finally {
-      setBusy(setupSubmit, false, "Finishing setup…", "Finish account setup");
-    }
-  });
+  loadDashboard().then(state=>{if(state&&dashboardContent)dashboardContent.hidden=false;}).catch(()=>setMessage("dashboard-message","Network error while loading your account."));
 
   profileForm?.addEventListener("submit", async (event) => {
     event.preventDefault();
     setMessage("dashboard-message", "");
-    const fullName = document.getElementById("profile-name")?.value.trim() || "";
-    const username = normalizeUsername(document.getElementById("profile-username")?.value);
     const emailUpdates = document.getElementById("profile-email-updates")?.checked === true;
-    if (!fullName || !usernameLooksValid(username)) {
-      setMessage("dashboard-message", "Enter a valid name and username.");
-      return;
-    }
-    setBusy(saveButton, true, "Saving…", "Save profile");
+    setBusy(saveButton, true, "Saving…", "Save preferences");
     try {
-      const { response, payload } = await api("profile", { method: "PATCH", body: { fullName, username, emailUpdates } });
+      const { response, payload } = await api("profile", { method: "PATCH", body: { emailUpdates } });
       if (!response.ok || payload?.success !== true) {
         setMessage("dashboard-message", payload?.error?.message || "Unable to save your profile.");
         return;
       }
       const meResult = await api("me");
       if (meResult.response.ok) renderIdentity(meResult.payload.data, payload.data?.profile);
-      setMessage("dashboard-message", "Profile updated.", "success");
+      setMessage("dashboard-message", "Preferences updated.", "success");
     } catch {
       setMessage("dashboard-message", "Network error. Try again.");
     } finally {
-      setBusy(saveButton, false, "Saving…", "Save profile");
+      setBusy(saveButton, false, "Saving…", "Save preferences");
     }
   });
 
@@ -470,7 +430,5 @@ function setupDashboard() {
 
 setupNav();
 setYear();
-if (page === "signup") setupSignup();
 if (page === "login") setupLogin();
-if (page === "verify") setupVerify();
 if (page === "dashboard") setupDashboard();
