@@ -38,6 +38,7 @@ function render(){
  $("subdomain-empty").hidden=selected.length>0;
  more.hidden=!rows.some(r=>r.status==="pending");
  exportBtn.disabled=rows.length===0;
+ clearInventoryComparison();
 }
 async function verify(limit){
  if(!report||running)return;
@@ -135,3 +136,24 @@ async function showDetails(mode,target){
 $("subdomain-whois").addEventListener("click",()=>{if(report)showDetails("whois",report.domain);});
 $("subdomain-dialog-close").addEventListener("click",()=>dialog.close());
 dialog.addEventListener("close",()=>detailController?.abort());
+
+function clearInventoryComparison(){
+ $("subdomain-inventory-summary").replaceChildren();
+ $("subdomain-inventory-missing").replaceChildren();
+}
+$("subdomain-compare").addEventListener("click",()=>{
+ clearInventoryComparison();
+ const summary=$("subdomain-inventory-summary");
+ if(!report){summary.textContent="Run a public lookup first.";return;}
+ const domain=report.domain;
+ const raw=$("subdomain-inventory").value.split(/\r?\n/).map(s=>s.trim().toLowerCase().replace(/\.$/,"")).filter(Boolean);
+ const valid=n=>n.length<=253&&n.endsWith("."+domain)&&n.split(".").every(l=>/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(l));
+ const owned=[...new Set(raw.filter(valid))].sort();
+ if(!owned.length){summary.textContent="Enter full, in-scope hostnames, one per line.";return;}
+ const discovered=new Set(rows.map(r=>r.name));
+ const missing=owned.filter(n=>!discovered.has(n));
+ summary.textContent=owned.length+" distinct inventory names; "+(owned.length-missing.length)+" matched the displayed public results; "+missing.length+" not in the displayed results. "+raw.filter(n=>!valid(n)).length+" invalid or out-of-scope lines ignored.";
+ const ul=$("subdomain-inventory-missing");for(const name of missing)ul.append(el("li",name));
+});
+$("subdomain-inventory-clear").addEventListener("click",()=>{$("subdomain-inventory").value="";clearInventoryComparison();});
+$("subdomain-inventory").addEventListener("input",clearInventoryComparison);

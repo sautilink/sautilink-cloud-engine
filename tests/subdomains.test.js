@@ -37,7 +37,7 @@ test("upstream outage is distinguished from no discoveries",async()=>{
 });
 test("subdomain tool is registered and wired",()=>{
  assert.equal(TOOL_CATEGORIES.flatMap(x=>x.tools).find(t=>t.id==="subdomains").status,"available");
- assert.match(readFileSync("public/tools/subdomains.html","utf8"),/subdomains\.js\?v=3/);
+ assert.match(readFileSync("public/tools/subdomains.html","utf8"),/subdomains\.js\?v=4/);
 });
 
 test("Cert Spotter fallback recovers when crt.sh is down",async()=>{
@@ -83,7 +83,7 @@ test("legacy Cloudflare runtime accepts manual redirects and bound global fetch"
  try{
   const r=await discoverSubdomains("example.com");
   assert.equal(r.discovered,3);
-  assert.equal(r.revision,"subdomain-runtime-v4");
+  assert.equal(r.revision,"subdomain-runtime-v5");
   const v=await verifySubdomains("example.com",["www.example.com"]);
   assert.equal(v[0].status,"resolved");
  }finally{globalThis.fetch=original;}
@@ -95,4 +95,31 @@ test("provider redirects are rejected without following",async()=>{
  });
  assert.equal(r.discovered,0);
  assert.ok(r.sources.some(s=>s.note?.includes("HTTP 302")));
+});
+
+test("Cert Spotter cursor finds names beyond page one and preserves source coverage",async()=>{
+ const mock=async url=>{
+  const u=new URL(url);
+  if(u.hostname==="crt.sh")throw Error("offline");
+  if(u.hostname==="api.certspotter.com"){
+   const after=u.searchParams.get("after");
+   return Response.json(!after?[{id:"100",dns_names:["a.example.com"]}]:after==="100"?[{id:"200",dns_names:["b.example.com","a.example.com"]}]:[]);
+  }
+  return Response.json({Status:0});
+ };
+ const r=await discoverSubdomains("example.com",mock);
+ assert.deepEqual(r.names.map(n=>n.name),["a.example.com","b.example.com"]);
+ const source=r.sources.find(s=>s.name.startsWith("Cert Spotter"));
+ assert.equal(source.status,"ok");assert.match(source.note,/3 page/);
+});
+test("certificate pages retained when later cursor is rate limited",async()=>{
+ const mock=async url=>{
+  const u=new URL(url);
+  if(u.hostname==="crt.sh")return Response.json([]);
+  if(u.hostname==="api.certspotter.com")return u.searchParams.has("after")?new Response(null,{status:429}):Response.json([{id:"100",dns_names:["a.example.com"]}]);
+  return Response.json({Status:0});
+ };
+ const r=await discoverSubdomains("example.com",mock);
+ assert.equal(r.names.length,1);assert.equal(r.incomplete,true);
+ assert.match(r.sources.find(s=>s.name.startsWith("Cert Spotter")).note,/429/);
 });
