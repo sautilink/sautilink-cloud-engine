@@ -46,9 +46,9 @@ const TOOL_CATEGORIES = [
       { id: "security-headers", name: "HTTP Headers Analyzer", description: "Review HTTP security headers and configuration score.", route: "/tools/headers", status: "available" },
       { id: "cors-cookie", name: "CORS & Cookie Inspector", description: "Inspect observed CORS response headers and cookie security metadata.", route: "/tools/cors", status: "available" },
       { id: "port-scanner", name: "Basic Port Scanner", description: "Check common open ports (carefully rate-limited).", route: "/tools/ports", status: "coming_soon" },
-      { id: "waf", name: "WAF Detector", description: "Detect presence of a Web Application Firewall.", route: "/tools/waf", status: "coming_soon" },
-      { id: "cloudflare", name: "Cloudflare Detector", description: "Detect proxying and related edge-network signals.", route: "/tools/cloudflare", status: "coming_soon" },
-      { id: "cdn", name: "CDN Detector", description: "Identify CDN providers in use.", route: "/tools/cdn", status: "coming_soon" },
+      { id: "waf", name: "WAF Detector", description: "Inspect passive signals associated with web application firewalls; no attack payloads are sent.", route: "/tools/waf", status: "available" },
+      { id: "cloudflare", name: "Cloudflare Detector", description: "Identify Cloudflare edge signals from public HTTP responses.", route: "/tools/cloudflare", status: "available" },
+      { id: "cdn", name: "CDN Detector", description: "Identify likely delivery networks using public HTTP response metadata.", route: "/tools/cdn", status: "available" },
     ],
   },
   {
@@ -57,8 +57,8 @@ const TOOL_CATEGORIES = [
     description: "Hosting, IP, ASN and server information.",
     tools: [
       { id: "ip", name: "IP Lookup", description: "Resolve public domain/IP details and reverse DNS context.", route: "/tools/ip", status: "available" },
-      { id: "asn", name: "ASN Lookup", description: "Find Autonomous System information.", route: "/tools/asn", status: "coming_soon" },
-      { id: "hosting", name: "Hosting Provider Detector", description: "Identify likely hosting or cloud provider.", route: "/tools/hosting", status: "coming_soon" },
+      { id: "asn", name: "ASN Lookup", description: "Find BGP origin networks for a public IP address, domain or ASN.", route: "/tools/asn", status: "available" },
+      { id: "hosting", name: "Hosting Provider Detector", description: "Identify the visible network operator. A CDN or proxy may conceal the origin hosting provider.", route: "/tools/hosting", status: "available" },
       { id: "rdns", name: "Reverse DNS", description: "PTR lookups for public IPv4/IPv6 addresses.", route: "/tools/rdns", status: "available" },
       { id: "http-headers", name: "HTTP Headers", description: "Fetch and analyze response headers.", route: "/tools/headers", status: "available" },
       { id: "server-info", name: "Server Information", description: "Inspect observable server, delivery, caching, and edge/proxy response signals.", route: "/tools/server", status: "available" },

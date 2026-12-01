@@ -26,4 +26,9 @@
   <url><loc>https://cloudengine.sautilink.com/tools/dkim</loc><priority>0.75</priority></url>
   <url><loc>https://cloudengine.sautilink.com/tools/nameserver</loc><priority>0.75</priority></url>
   <url><loc>https://cloudengine.sautilink.com/tools/proxy</loc><priority>0.85</priority></url>
+  <url><loc>https://cloudengine.sautilink.com/tools/cloudflare</loc><priority>0.8</priority></url>
+  <url><loc>https://cloudengine.sautilink.com/tools/cdn</loc><priority>0.8</priority></url>
+  <url><loc>https://cloudengine.sautilink.com/tools/waf</loc><priority>0.8</priority></url>
+  <url><loc>https://cloudengine.sautilink.com/tools/asn</loc><priority>0.8</priority></url>
+  <url><loc>https://cloudengine.sautilink.com/tools/hosting</loc><priority>0.8</priority></url>
 </urlset>

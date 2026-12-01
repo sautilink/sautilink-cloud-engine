@@ -1,4 +1,4 @@
-const CACHE_NAME = "sautilink-cloud-engine-shell-v2";
+const CACHE_NAME = "sautilink-cloud-engine-shell-v3";
 const APP_SHELL = [
   "/",
   "/site.webmanifest",
