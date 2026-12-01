@@ -224,3 +224,62 @@
   .workspace-toolbar { flex-direction: column; }
   .home-shell .btn-telegram { display: none; }
 }
+
+/* Compact Pilot-style account action; scoped to the home header. */
+body[data-product-design="ios"] .site-header[data-pilot-header] .header-actions .btn.ce-account-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  box-sizing: border-box;
+  min-height: 32px;
+  padding: 6px 17px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: #2563eb;
+  color: #fff;
+  font: 500 12px/1.25 var(--font-primary, "Inter", sans-serif);
+  letter-spacing: -.015em;
+  white-space: nowrap;
+  text-decoration: none;
+  box-shadow: none;
+  transform: scale(1);
+  transition: background-color 180ms ease, transform 220ms cubic-bezier(.2,.8,.2,1), box-shadow 180ms ease;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+@media (hover: hover) and (pointer: fine) {
+  body[data-product-design="ios"] .site-header[data-pilot-header] .header-actions .btn.ce-account-button:hover {
+    background: #1d4ed8;
+    color: #fff;
+    transform: translateY(-1px);
+    box-shadow: 0 3px 9px rgb(37 99 235 / 18%);
+  }
+}
+body[data-product-design="ios"] .site-header[data-pilot-header] .header-actions .btn.ce-account-button:active {
+  background: #1e40af;
+  color: #fff;
+  transform: scale(.94);
+  box-shadow: none;
+  transition-duration: 100ms;
+}
+body[data-product-design="ios"] .site-header[data-pilot-header] .header-actions .btn.ce-account-button:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 3px;
+}
+@media (max-width: 560px) {
+  body[data-product-design="ios"] .site-header[data-pilot-header] .header-actions .btn.ce-account-button {
+    min-height: 36px;
+    padding: 6px 12px;
+    max-width: none;
+    font-size: 11.5px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  body[data-product-design="ios"] .site-header[data-pilot-header] .header-actions .btn.ce-account-button {
+    transition: none;
+  }
+  body[data-product-design="ios"] .site-header[data-pilot-header] .header-actions .btn.ce-account-button:is(:hover, :active) {
+    transform: none;
+  }
+}
