@@ -31,7 +31,10 @@ test("shared identity gates login, sessions and registration endpoints",async()=
   member=false;
   r=await onRequest(context("login","POST",{identifier:"member@example.com",password:"test-password"}));assert.equal(r.status,403);assert.equal(r.headers.has("set-cookie"),false);
   r=await onRequest(context("me","GET",undefined,"sl_ce_access=test-access"));assert.equal(r.status,403);
-  member=true;mismatch=true;
+  member=true;
+  r=await onRequest(context("me","GET",undefined,"sl_ce_refresh=test-refresh"));
+  assert.equal(r.status,200);assert.match(r.headers.get("set-cookie"),/sl_ce_access/);
+  mismatch=true;
   r=await onRequest(context("login","POST",{identifier:"member@example.com",password:"test-password"}));assert.equal(r.status,403);
   mismatch=false;anonymous=true;
   r=await onRequest(context("login","POST",{identifier:"member@example.com",password:"test-password"}));assert.equal(r.status,401);

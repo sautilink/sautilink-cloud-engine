@@ -52,7 +52,7 @@ test("account sessions use secure HttpOnly cookies and rotate refresh sessions",
   assert.match(handler, /HttpOnly; Secure; SameSite=Lax/);
   assert.match(handler, /sl_ce_access/);
   assert.match(handler, /sl_ce_refresh/);
-  assert.match(handler, /refreshSession\(refresh, env\)/);
+  assert.match(handler, /refreshSession\(refresh,\s*env\)/);
   assert.match(handler, /Cache-Control": "no-store"/);
   assert.doesNotMatch(handler, /localStorage/);
 });

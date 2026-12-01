@@ -102,11 +102,9 @@ test("WhatsApp verification is server-owned and resets when the number changes",
   assert.match(whatsappMigration, /new\.whatsapp_updates := false/i);
 });
 
-test("verified account transactional notice is post-response and fail-open", () => {
-  assert.match(handler, /context\.waitUntil\(/);
-  assert.match(handler, /sendTransactionalEmail\(/);
-  assert.match(handler, /COMMUNICATION_CLASSES\.TRANSACTIONAL/);
-  assert.match(handler, /\.catch\(\(\) => null\)/);
+test("Cloud Engine does not send duplicate signup verification notices", () => {
+  assert.match(handler, /PLATFORM_ACCOUNT_REQUIRED/);
+  assert.doesNotMatch(handler, /sendTransactionalEmail\(|await signUpAccount|await verifySignupCode/);
   assert.doesNotMatch(handler, /ZEPTOMAIL_SEND_TOKEN\s*=/);
 });
 

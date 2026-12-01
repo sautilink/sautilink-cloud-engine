@@ -22,7 +22,7 @@ function cookieMap(request) {
     if (index < 0) return;
     const key = part.slice(0, index).trim();
     const value = part.slice(index + 1).trim();
-    if (key) map.set(key, decodeURIComponent(value));
+    if (key) { try { map.set(key, decodeURIComponent(value)); } catch {} }
   });
   return map;
 }
@@ -62,16 +62,6 @@ function ok(data, requestId, status = 200, cookies = []) {
 
 function fail(code, message, status, requestId, cookies = []) {
   return json({ success: false, error: { code, message }, requestId }, status, requestId, cookies);
-}
-
-function providerMessage(result, fallback) {
-  const message = String(result?.body?.msg || result?.body?.message || result?.body?.error_description || "").trim();
-  if (/already registered/i.test(message)) return "An account already exists for this email address.";
-  if (/invalid login credentials/i.test(message)) return "Email or password is incorrect.";
-  if (/email not confirmed/i.test(message)) return "Verify your email before signing in.";
-  if (/token.*expired|expired.*token|invalid.*token/i.test(message)) return "That verification code is invalid or has expired.";
-  if (/rate limit/i.test(message)) return "Too many requests. Please try again shortly.";
-  return fallback;
 }
 
 function sameOriginAllowed(request) {
@@ -193,8 +183,8 @@ export async function onRequest(context) {
     if (!parsed.ok) return fail("INVALID_REQUEST", "Invalid profile update.", 400, requestId, session.cookies);
     const result = await updatePlatformPreferences(session.user.id, session.access, parsed.value, env);
     if (!result.ok) {
-      const message = result.status === 409 ? "That username is already taken." : (result.message || "Unable to update your profile.");
-      return fail(result.status === 409 ? "USERNAME_TAKEN" : "PROFILE_UPDATE_FAILED", message, result.status || 400, requestId, session.cookies);
+      const identity = result.reason === "identity_managed_on_platform";
+      return fail(identity ? "PLATFORM_IDENTITY_MANAGED" : "PROFILE_UPDATE_FAILED", identity ? "Manage your identity on sautilink.com." : "Unable to update your preferences.", result.status || 400, requestId, session.cookies);
     }
     const updated = Array.isArray(result.body) ? result.body[0] : null;
     return ok({ profile: {...session.profile, email_updates: updated?.email_updates ?? parsed.value.emailUpdates} }, requestId, 200, session.cookies);
