@@ -8,7 +8,7 @@
   <link rel="canonical" href="https://cloudengine.sautilink.com/tools/email" />
   <meta name="theme-color" content="#ffffff" />
   <meta name="robots" content="index, follow" />
-  <link rel="icon" href="/favicon/favicon.svg" type="image/svg+xml" />
+  
   <link rel="stylesheet" href="/styles.css" />
   <link rel="preload" href="/assets/fonts/inter/InterVariable.woff2?v=2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/assets/brand/typography.css?v=2" />
@@ -18,7 +18,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <link rel="apple-touch-icon" href="/favicon/apple-touch-icon.png">
+  
   <link rel="manifest" href="/site.webmanifest?v=2">
   <link rel="stylesheet" href="/assets/brand/launch-splash.css?v=1">
   <script src="/assets/brand/launch-splash.js?v=1" data-product="cloud-engine" data-version="1" data-register-sw="true"></script>
@@ -29,19 +29,17 @@
   <script src="/assets/public-icons/icons.js?v=20261019-1" defer></script>
   <script src="/assets/public-icons/adapter.js?v=20261019-1" defer></script>
   <script src="/assets/brand/public-icon-surfaces.js?v=20261019-1" defer></script>
+  <link rel="icon" href="/favicon/sautilink.png?v=1" type="image/png" sizes="512x512" />
+  <link rel="shortcut icon" href="/favicon/sautilink.png?v=1" type="image/png" />
+  <link rel="apple-touch-icon" href="/favicon/sautilink.png?v=1" />
+  <link rel="stylesheet" href="/assets/brand/pilot-header.css?v=1" />
 </head>
 <body data-product-design="ios" data-public-icons>
 <a class="skip-link" href="#main">Skip to content</a>
 
-  <header class="site-header">
+  <header class="site-header" data-pilot-header><div class="ce-global-bar"><div class="container ce-global-inner"><a class="brand ce-global-brand" href="/" aria-label="SautiLink Cloud Engine home"><img class="brand-mark" src="/assets/brand/sautilink-symbol.png" alt="" width="30" height="30" /><span class="brand-name">SautiLink <span>Cloud Engine</span></span></a><nav class="ce-global-links" aria-label="SautiLink services"><a href="https://router.sautilink.com">Router</a><a href="https://pilot.sautilink.com">Pilot</a><a href="https://sautilink.com/help">Help Centre</a><a href="https://sautilink.com">SautiLink products</a></nav></div></div><div class="ce-local-bar">
     <div class="container header-inner">
-      <a href="/" class="brand" aria-label="SautiLink Cloud Engine home">
-        <img class="brand-mark" src="/assets/brand/sautilink-logo.png" alt="" width="76" height="37" />
-        <span class="brand-text">
-          <span class="brand-name">SautiLink</span>
-          <span class="brand-product">Cloud Engine</span>
-        </span>
-      </a>
+      <a class="ce-local-title" href="/">SautiLink Cloud Engine</a>
       <nav class="nav" id="primary-nav" aria-label="Primary">
         <a href="/" class="nav-link"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" class="public-icon" data-public-icon="home-0-1" aria-hidden="true" focusable="false"><path d="M3 11.9896V14.5C3 17.7998 3 19.4497 4.02513 20.4749C5.05025 21.5 6.70017 21.5 10 21.5H14C17.2998 21.5 18.9497 21.5 19.9749 20.4749C21 19.4497 21 17.7998 21 14.5V11.9896C21 10.3083 21 9.46773 20.6441 8.74005C20.2882 8.01237 19.6247 7.49628 18.2976 6.46411L16.2976 4.90855C14.2331 3.30285 13.2009 2.5 12 2.5C10.7991 2.5 9.76689 3.30285 7.70242 4.90855L5.70241 6.46411C4.37533 7.49628 3.71179 8.01237 3.3559 8.74005C3 9.46773 3 10.3083 3 11.9896Z"></path></svg><span>Home</span></a>
         <a href="/#tools" class="nav-link"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" class="public-icon" data-public-icon="settings-0-1" aria-hidden="true" focusable="false"><path d="M21.011 14.0965C21.5329 13.9558 21.7939 13.8854 21.8969 13.7508C22 13.6163 22 13.3998 22 12.9669V11.0332C22 10.6003 22 10.3838 21.8969 10.2493C21.7938 10.1147 21.5329 10.0443 21.011 9.90358C19.0606 9.37759 17.8399 7.33851 18.3433 5.40087C18.4817 4.86799 18.5509 4.60156 18.4848 4.44529C18.4187 4.28902 18.2291 4.18134 17.8497 3.96596L16.125 2.98673C15.7528 2.77539 15.5667 2.66972 15.3997 2.69222C15.2326 2.71472 15.0442 2.90273 14.6672 3.27873C13.208 4.73448 10.7936 4.73442 9.33434 3.27864C8.95743 2.90263 8.76898 2.71463 8.60193 2.69212C8.43489 2.66962 8.24877 2.77529 7.87653 2.98663L6.15184 3.96587C5.77253 4.18123 5.58287 4.28891 5.51678 4.44515C5.45068 4.6014 5.51987 4.86787 5.65825 5.4008C6.16137 7.3385 4.93972 9.37763 2.98902 9.9036C2.46712 10.0443 2.20617 10.1147 2.10308 10.2492C2 10.3838 2 10.6003 2 11.0332V12.9669C2 13.3998 2 13.6163 2.10308 13.7508C2.20615 13.8854 2.46711 13.9558 2.98902 14.0965C4.9394 14.6225 6.16008 16.6616 5.65672 18.5992C5.51829 19.1321 5.44907 19.3985 5.51516 19.5548C5.58126 19.7111 5.77092 19.8188 6.15025 20.0341L7.87495 21.0134C8.24721 21.2247 8.43334 21.3304 8.6004 21.3079C8.76746 21.2854 8.95588 21.0973 9.33271 20.7213C10.7927 19.2644 13.2088 19.2643 14.6689 20.7212C15.0457 21.0973 15.2341 21.2853 15.4012 21.3078C15.5682 21.3303 15.7544 21.2246 16.1266 21.0133L17.8513 20.034C18.2307 19.8187 18.4204 19.711 18.4864 19.5547C18.5525 19.3984 18.4833 19.132 18.3448 18.5991C17.8412 16.6616 19.0609 14.6226 21.011 14.0965Z"></path><path d="M15.5 12C15.5 13.933 13.933 15.5 12 15.5C10.067 15.5 8.5 13.933 8.5 12C8.5 10.067 10.067 8.5 12 8.5C13.933 8.5 15.5 10.067 15.5 12Z"></path></svg><span>Tools</span></a>
@@ -53,7 +51,7 @@
         <button type="button" class="nav-toggle" aria-label="Toggle menu" aria-expanded="false" id="nav-toggle" aria-controls="primary-nav"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" class="public-icon" data-public-icon="menu-0-1" aria-hidden="true" focusable="false"><path d="M4 5L20 5"></path><path d="M4 12L20 12"></path><path d="M4 19L20 19"></path></svg></button>
       </div>
     </div>
-  </header>
+  </div></header>
 
   <main id="main" class="tool-page">
     <div class="container tool-layout">

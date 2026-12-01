@@ -38,7 +38,11 @@ test("every Cloud Engine page uses the verified self-hosted SautiLink logo in it
     .filter(({ html }) => html.includes('data-product-design="ios"'));
   assert.equal(pages.length, 36);
   for (const { path, html } of pages) {
-    assert.match(html, /<header class="site-header[^>]*>[\s\S]*?<img class="brand-mark" src="\/assets\/brand\/sautilink-logo\.png"/, path);
+    assert.match(html, /<header class="site-header[^>]*data-pilot-header[\s\S]*?<img class="brand-mark" src="\/assets\/brand\/sautilink-symbol\.png"/, path);
+    assert.match(html, /class="ce-global-bar"/, path);
+    assert.match(html, /class="ce-local-bar"/, path);
+    assert.match(html, /rel="icon" href="\/favicon\/sautilink\.png\?v=1"/, path);
+    assert.match(html, /pilot-header\.css\?v=1/, path);
     assert.match(html, /<footer class="site-footer[^>]*>[\s\S]*?<img class="product-footer-logo" src="\/assets\/brand\/sautilink-logo\.png"/, path);
     assert.match(html, /ios-ui\.css\?v=20261201-1/, path);
     assert.doesNotMatch(html, /https:\/\/sautilink\.com\/logo\.png/i, path);
